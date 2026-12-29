@@ -4,15 +4,16 @@ import { getHeroSettings, updateHeroSettings } from '@/server-actions/settings';
 import { useCallback, useEffect, useState } from 'react';
 import { motion, Variants } from 'framer-motion';
 import { signOut } from 'next-auth/react';
-import Navbar from '@/components/shared/navbar';
 import ProjectForm from '@/components/shared/project-form';
 import { getProjects, deleteProject, type PortfolioProject } from '@/server-actions/projects';
 import { getMessages, deleteMessage, markMessageAsRead } from '@/server-actions/messages';
 import type { ContactMessage } from '@prisma/client';
+import { serviceCategories, totalServices } from '@/lib/services';
 
-import { 
-  Trash2, ExternalLink, Eye, EyeOff, Activity, Users, 
-  Globe, Database, Save, Edit3, Terminal, LogOut 
+import {
+  Trash2, ExternalLink, Eye, EyeOff, Activity, Users,
+  Globe, Database, Save, Edit3, Terminal, LogOut, Search, LayoutGrid,
+  LayoutDashboard, Briefcase, Mail, ArrowUpRight, Wrench
 } from 'lucide-react';
 import { SiGithub } from 'react-icons/si';
 
@@ -31,7 +32,9 @@ export default function AdminDashboard() {
   const [projects, setProjects] = useState<PortfolioProject[]>([]);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'projects' | 'messages'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'services' | 'projects' | 'messages'>('services');
+  const [serviceQuery, setServiceQuery] = useState('');
+  const [serviceCategory, setServiceCategory] = useState<string>('all');
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
 
@@ -124,60 +127,136 @@ const handleSaveCMS = async (e: React.FormEvent) => {
     );
   }
 
-  return (
-    <>
-      <Navbar />
-      <div className="min-h-screen bg-[#030303] text-white pt-24 px-6 md:px-12 pb-20 font-sans relative overflow-hidden">
-        {/* Background Grid */}
-        <div className="absolute inset-0 z-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:40px_40px]" />
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-[120px] pointer-events-none" />
+  const pageTitles: Record<typeof activeTab, { title: string; subtitle: string }> = {
+    services: { title: 'Services Hub', subtitle: 'All tools, apps, websites and panels in one place.' },
+    overview: { title: 'Portfolio Overview', subtitle: 'Manage the nlab.click homepage content.' },
+    projects: { title: 'Portfolio Projects', subtitle: 'Projects shown on nlab.click.' },
+    messages: { title: 'Messages', subtitle: 'Contact form messages from nlab.click.' },
+  };
 
-        <div className="max-w-7xl mx-auto relative z-10">
-          
+  const navItem = (
+    tab: typeof activeTab,
+    label: string,
+    Icon: typeof LayoutGrid,
+    badge?: number
+  ) => (
+    <button
+      key={tab}
+      onClick={() => { setActiveTab(tab); setShowProjectForm(false); }}
+      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-xs uppercase tracking-widest transition-all whitespace-nowrap ${
+        activeTab === tab
+          ? 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30'
+          : 'text-white/50 hover:text-white hover:bg-white/5 border border-transparent'
+      }`}
+    >
+      <Icon size={16} />
+      <span className="flex-1 text-left">{label}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="bg-purple-500 text-white px-2 py-0.5 rounded-full text-[9px]">{badge}</span>
+      )}
+    </button>
+  );
+
+  const externalLink = (label: string, href: string) => (
+    <a
+      key={label}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-mono text-xs uppercase tracking-widest text-white/50 hover:text-white hover:bg-white/5 border border-transparent transition-all whitespace-nowrap"
+    >
+      <ArrowUpRight size={16} />
+      <span className="flex-1 text-left">{label}</span>
+    </a>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#030303] text-white font-sans relative lg:flex">
+      {/* Background Grid */}
+      <div className="absolute inset-0 z-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-[120px] pointer-events-none" />
+
+      {/* --- SIDEBAR --- */}
+      <aside className="hidden lg:flex w-72 shrink-0 flex-col sticky top-0 h-screen z-10 border-r border-white/5 bg-[#050505]/80 backdrop-blur-xl px-5 py-8">
+        <div className="px-2 mb-10">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400"><Terminal size={18} /></span>
+            <span className="font-bold tracking-tight text-lg">NLab Hub</span>
+          </div>
+          <p className="text-[10px] font-mono text-cyan-500/70 uppercase tracking-[0.3em]">Root_Access_Granted</p>
+        </div>
+
+        <nav className="space-y-8 flex-1 overflow-y-auto">
+          <div className="space-y-1">
+            <p className="px-4 mb-3 text-[10px] font-mono text-white/30 uppercase tracking-[0.25em]">Hub</p>
+            {navItem('services', 'Services', LayoutGrid, totalServices)}
+          </div>
+
+          <div className="space-y-1">
+            <p className="px-4 mb-3 text-[10px] font-mono text-white/30 uppercase tracking-[0.25em]">Portfolio Manager</p>
+            <p className="px-4 mb-3 text-xs text-white/40 font-mono">www.nlab.click</p>
+            {navItem('overview', 'Overview', LayoutDashboard)}
+            {navItem('projects', 'Projects', Briefcase, analytics.totalProjects)}
+            {navItem('messages', 'Messages', Mail, analytics.unreadMessages)}
+          </div>
+
+          <div className="space-y-1">
+            <p className="px-4 mb-3 text-[10px] font-mono text-white/30 uppercase tracking-[0.25em]">Platforms</p>
+            {externalLink('GitHub', 'https://github.com/samiulfaysal?tab=repositories')}
+            {externalLink('Cloudflare', 'https://dash.cloudflare.com')}
+            {externalLink('Vercel', 'https://vercel.com/dashboard')}
+            {externalLink('View Site', 'https://www.nlab.click')}
+          </div>
+        </nav>
+
+        <button
+          onClick={() => signOut({ callbackUrl: '/admin/signin' })}
+          className="mt-8 flex items-center gap-3 px-4 py-3 bg-white/5 hover:bg-red-500/10 text-white/60 hover:text-red-400 border border-white/5 hover:border-red-500/30 rounded-xl transition-all text-xs font-mono uppercase tracking-widest"
+        >
+          <LogOut size={14} /> End_Session
+        </button>
+      </aside>
+
+      {/* --- MAIN --- */}
+      <main className="flex-1 min-w-0 relative z-10 px-5 md:px-10 py-8 md:py-12">
+        <div className="max-w-[1400px] mx-auto">
+          {/* Mobile nav */}
+          <div className="lg:hidden mb-8 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400"><Terminal size={18} /></span>
+                <span className="font-bold tracking-tight text-lg">NLab Hub</span>
+              </div>
+              <button
+                onClick={() => signOut({ callbackUrl: '/admin/signin' })}
+                className="flex items-center gap-2 px-4 py-2 bg-white/5 text-white/60 border border-white/5 rounded-xl text-[10px] font-mono uppercase tracking-widest"
+              >
+                <LogOut size={14} /> Logout
+              </button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {navItem('services', 'Services', LayoutGrid)}
+              {navItem('overview', 'Overview', LayoutDashboard)}
+              {navItem('projects', 'Projects', Briefcase)}
+              {navItem('messages', 'Messages', Mail, analytics.unreadMessages)}
+            </div>
+          </div>
+
           {/* Header */}
-          <motion.header 
+          <motion.header
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 pb-8 border-b border-white/5"
+            className="mb-10 pb-8 border-b border-white/5"
           >
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <Terminal size={16} className="text-cyan-500" />
-                <span className="text-cyan-500 font-mono text-xs uppercase tracking-[0.3em]">Root_Access_Granted</span>
-              </div>
-              <h1 className="text-3xl md:text-5xl font-bold tracking-tighter">System Overview.</h1>
+            <div className="flex items-center gap-3 mb-2">
+              <Wrench size={16} className="text-cyan-500" />
+              <span className="text-cyan-500 font-mono text-xs uppercase tracking-[0.3em]">
+                {activeTab === 'services' ? 'Hub' : 'Portfolio Manager'}
+              </span>
             </div>
-            
-            <button 
-              onClick={() => signOut({ callbackUrl: '/admin/signin' })}
-              className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-red-500/10 text-white/60 hover:text-red-400 border border-white/5 hover:border-red-500/30 rounded-xl transition-all text-xs font-mono uppercase tracking-widest"
-            >
-              <LogOut size={14} /> End_Session
-            </button>
+            <h1 className="text-3xl md:text-5xl font-bold tracking-tighter">{pageTitles[activeTab].title}.</h1>
+            <p className="text-white/50 font-light mt-3">{pageTitles[activeTab].subtitle}</p>
           </motion.header>
-
-          {/* Navigation Tabs */}
-          <div className="flex gap-4 mb-10 border-b border-white/5 overflow-x-auto pb-px">
-            {(['overview', 'projects', 'messages'] as const).map(tab => (
-              <button
-                key={tab}
-                onClick={() => {
-                  setActiveTab(tab);
-                  setShowProjectForm(false);
-                }}
-                className={`px-6 py-3 font-mono text-xs uppercase tracking-widest transition-all border-b-2 whitespace-nowrap ${
-                  activeTab === tab
-                    ? 'text-cyan-400 border-cyan-400 bg-cyan-500/5'
-                    : 'text-white/40 hover:text-white/80 border-transparent hover:border-white/20'
-                }`}
-              >
-                // {tab}
-                {tab === 'messages' && analytics.unreadMessages > 0 && (
-                  <span className="ml-2 bg-purple-500 text-white px-2 py-0.5 rounded-full text-[9px]">{analytics.unreadMessages}</span>
-                )}
-              </button>
-            ))}
-          </div>
 
           {/* --- OVERVIEW TAB --- */}
           {activeTab === 'overview' && (
@@ -268,6 +347,142 @@ const handleSaveCMS = async (e: React.FormEvent) => {
                   </form>
                 </motion.div>
               </div>
+            </motion.div>
+          )}
+
+          {/* --- SERVICES TAB --- */}
+          {activeTab === 'services' && (
+            <motion.div className="space-y-12" variants={containerVariants} initial="hidden" animate="visible">
+              <motion.div variants={itemVariants} className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                  <h2 className="text-xs font-mono text-white/40 uppercase tracking-[0.2em] flex items-center gap-2">
+                    <LayoutGrid size={14} /> Service Registry
+                  </h2>
+                  <p className="text-white/50 font-light mt-3">
+                    {totalServices} tools, apps, sites and panels — one hub for everything.
+                  </p>
+                </div>
+                <div className="relative w-full md:w-80">
+                  <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                  <input
+                    type="text"
+                    value={serviceQuery}
+                    onChange={(e) => setServiceQuery(e.target.value)}
+                    placeholder="Search services..."
+                    className="w-full bg-white/[0.02] border border-white/5 rounded-xl py-3 pl-11 pr-4 text-white font-mono text-sm focus:outline-none focus:border-cyan-500/50 transition-all"
+                  />
+                </div>
+              </motion.div>
+
+              <motion.div variants={itemVariants} className="grid grid-cols-2 xl:grid-cols-4 gap-5">
+                {[
+                  { label: 'Total_Services', value: totalServices, accent: 'bg-cyan-500/50', icon: <LayoutGrid size={18} /> },
+                  { label: 'Categories', value: serviceCategories.length, accent: 'bg-purple-500/50', icon: <Database size={18} /> },
+                  { label: 'Portfolio_Projects', value: analytics.totalProjects, accent: 'bg-green-500/50', icon: <Briefcase size={18} /> },
+                  { label: 'Unread_Messages', value: analytics.unreadMessages, accent: 'bg-amber-500/50', icon: <Mail size={18} /> },
+                ].map((stat) => (
+                  <div key={stat.label} className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 backdrop-blur-xl relative overflow-hidden">
+                    <div className={`absolute top-0 left-0 w-1 h-full ${stat.accent}`} />
+                    <span className="inline-block p-2 rounded-lg bg-white/5 text-cyan-400 mb-3">{stat.icon}</span>
+                    <h3 className="text-4xl font-bold text-white mb-1">{stat.value}</h3>
+                    <span className="text-[10px] font-mono text-white/40 uppercase tracking-widest">{stat.label}</span>
+                  </div>
+                ))}
+              </motion.div>
+
+              <motion.div variants={itemVariants} className="flex gap-2 overflow-x-auto pb-2">
+                {[{ id: 'all', title: 'All' }, ...serviceCategories].map((category) => (
+                  <button
+                    key={category.id}
+                    onClick={() => setServiceCategory(category.id)}
+                    className={`px-5 py-2.5 rounded-full font-mono text-[10px] uppercase tracking-widest whitespace-nowrap transition-all border ${
+                      serviceCategory === category.id
+                        ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/40'
+                        : 'text-white/40 hover:text-white border-white/10 hover:border-white/30'
+                    }`}
+                  >
+                    {category.title}
+                  </button>
+                ))}
+              </motion.div>
+
+              {serviceCategories
+                .filter((category) => serviceCategory === 'all' || category.id === serviceCategory)
+                .map((category) => {
+                const query = serviceQuery.trim().toLowerCase();
+                const visible = category.services.filter((service) =>
+                  !query ||
+                  `${service.name} ${service.url} ${service.platform} ${service.note ?? ''}`
+                    .toLowerCase()
+                    .includes(query)
+                );
+                if (visible.length === 0) return null;
+                return (
+                  <motion.section key={category.id} variants={itemVariants} className="space-y-6">
+                    <div className="flex items-end justify-between gap-4 border-b border-white/5 pb-4">
+                      <div>
+                        <h3 className="text-xl font-bold tracking-tight">{category.title}</h3>
+                        <p className="text-sm text-white/40 font-light mt-1">{category.description}</p>
+                      </div>
+                      <span className="text-[10px] font-mono text-cyan-500/60 uppercase border border-cyan-500/20 px-2 py-1 rounded whitespace-nowrap">
+                        {visible.length} services
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                      {visible.map((service) => (
+                        <div
+                          key={`${category.id}-${service.name}`}
+                          className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 backdrop-blur-xl relative overflow-hidden group hover:border-cyan-500/30 transition-all"
+                        >
+                          <div className={`absolute top-0 left-0 w-1 h-full ${service.status === 'check' ? 'bg-amber-500/60' : 'bg-cyan-500/50'}`} />
+                          <div className="flex items-start justify-between gap-3 mb-3">
+                            <h4 className="font-bold text-white leading-snug">{service.name}</h4>
+                            <span className="px-2 py-1 rounded bg-white/5 border border-white/10 text-cyan-200 text-[9px] font-mono uppercase whitespace-nowrap">
+                              {service.platform}
+                            </span>
+                          </div>
+                          <p className="text-xs font-mono text-white/40 break-all">{service.url.replace('https://', '')}</p>
+                          {service.note && (
+                            <p className={`text-sm font-light mt-3 ${service.status === 'check' ? 'text-amber-300/80' : 'text-white/50'}`}>
+                              {service.note}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-3 mt-5">
+                            <a
+                              href={service.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-[10px] uppercase tracking-widest transition"
+                            >
+                              Open <ExternalLink size={12} />
+                            </a>
+                            {service.adminUrl && (
+                              <a
+                                href={service.adminUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 font-mono text-[10px] uppercase tracking-widest transition"
+                              >
+                                Admin
+                              </a>
+                            )}
+                            {service.repoUrl && (
+                              <a
+                                href={service.repoUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 font-mono text-[10px] uppercase tracking-widest transition"
+                              >
+                                <SiGithub size={12} /> Repo
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </motion.section>
+                );
+              })}
             </motion.div>
           )}
 
@@ -390,7 +605,7 @@ const handleSaveCMS = async (e: React.FormEvent) => {
           )}
 
         </div>
-      </div>
-    </>
+      </main>
+    </div>
   );
 }
