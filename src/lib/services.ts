@@ -25,9 +25,9 @@ export const serviceCategories: ServiceCategory[] = [
     services: [
       {
         name: 'ToolNest',
-        url: 'https://webtools-eve.pages.dev',
+        url: 'https://toolnest.nlab.click',
         platform: 'Cloudflare Pages',
-        note: 'Second ToolNest deployment.',
+        note: 'Free online tools.',
         repoUrl: 'https://github.com/samiulfaysal/webtools',
       },
       {
