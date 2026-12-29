@@ -35,6 +35,26 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<'overview' | 'services' | 'projects' | 'messages'>('services');
   const [serviceQuery, setServiceQuery] = useState('');
   const [serviceCategory, setServiceCategory] = useState<string>('all');
+  const [health, setHealth] = useState<Record<string, 'checking' | 'live' | 'unreachable'>>({});
+
+  // Live health check: ping every service; unreachable ones get a warning tooltip.
+  useEffect(() => {
+    let cancelled = false;
+    const services = serviceCategories.flatMap((c) => c.services);
+    setHealth(Object.fromEntries(services.map((svc) => [svc.url, 'checking' as const])));
+    services.forEach(async (svc) => {
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 10000);
+        await fetch(svc.url, { mode: 'no-cors', signal: controller.signal, cache: 'no-store' });
+        window.clearTimeout(timer);
+        if (!cancelled) setHealth((h) => ({ ...h, [svc.url]: 'live' }));
+      } catch {
+        if (!cancelled) setHealth((h) => ({ ...h, [svc.url]: 'unreachable' }));
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
 
@@ -434,16 +454,47 @@ const handleSaveCMS = async (e: React.FormEvent) => {
                           key={`${category.id}-${service.name}`}
                           className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 backdrop-blur-xl relative overflow-hidden group hover:border-cyan-500/30 transition-all"
                         >
-                          <div className={`absolute top-0 left-0 w-1 h-full ${service.status === 'check' ? 'bg-amber-500/60' : 'bg-cyan-500/50'}`} />
+                          <div className={`absolute top-0 left-0 w-1 h-full ${service.status === 'broken' || health[service.url] === 'unreachable' ? 'bg-red-500/70' : service.status === 'check' ? 'bg-amber-500/60' : 'bg-cyan-500/50'}`} />
                           <div className="flex items-start justify-between gap-3 mb-3">
                             <h4 className="font-bold text-white leading-snug">{service.name}</h4>
                             <span className="px-2 py-1 rounded bg-white/5 border border-white/10 text-cyan-200 text-[9px] font-mono uppercase whitespace-nowrap">
                               {service.platform}
                             </span>
                           </div>
+                          <div className="mb-3">
+                            {service.status === 'broken' ? (
+                              <span
+                                title={service.note ?? 'This service is broken. Fix later.'}
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-red-500/10 border border-red-500/40 text-red-300 text-[9px] font-mono uppercase cursor-help"
+                              >
+                                <span className="h-1.5 w-1.5 rounded-full bg-red-400" /> Broken
+                              </span>
+                            ) : health[service.url] === 'unreachable' ? (
+                              <span
+                                title="Unreachable right now — the live health check could not connect to this service."
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-red-500/10 border border-red-500/40 text-red-300 text-[9px] font-mono uppercase cursor-help"
+                              >
+                                <span className="h-1.5 w-1.5 rounded-full bg-red-400" /> Unreachable
+                              </span>
+                            ) : health[service.url] === 'live' ? (
+                              <span
+                                title="Live — health check connected successfully."
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-green-500/10 border border-green-500/30 text-green-300 text-[9px] font-mono uppercase cursor-help"
+                              >
+                                <span className="h-1.5 w-1.5 rounded-full bg-green-400" /> Live
+                              </span>
+                            ) : (
+                              <span
+                                title="Checking live status..."
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 border border-white/10 text-white/40 text-[9px] font-mono uppercase cursor-help"
+                              >
+                                <span className="h-1.5 w-1.5 rounded-full bg-white/40 animate-pulse" /> Checking
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs font-mono text-white/40 break-all">{service.url.replace('https://', '')}</p>
                           {service.note && (
-                            <p className={`text-sm font-light mt-3 ${service.status === 'check' ? 'text-amber-300/80' : 'text-white/50'}`}>
+                            <p className={`text-sm font-light mt-3 ${service.status === 'broken' ? 'text-red-300/90' : service.status === 'check' ? 'text-amber-300/80' : 'text-white/50'}`}>
                               {service.note}
                             </p>
                           )}

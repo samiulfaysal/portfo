@@ -5,7 +5,7 @@ export type ServiceItem = {
   note?: string;
   adminUrl?: string;
   repoUrl?: string;
-  status?: 'live' | 'check';
+  status?: 'live' | 'check' | 'broken';
 };
 
 export type ServiceCategory = {
@@ -24,15 +24,7 @@ export const serviceCategories: ServiceCategory[] = [
     description: 'Online tools and utilities',
     services: [
       {
-        name: 'ToolNest (ctools)',
-        url: 'https://ctools-81d.pages.dev',
-        platform: 'Cloudflare Pages',
-        note: 'Image / PDF / Web tools, OCR. Has its own admin.',
-        adminUrl: 'https://ctools-81d.pages.dev/admin',
-        repoUrl: 'https://github.com/samiulfaysal/ctools',
-      },
-      {
-        name: 'ToolNest (webtools)',
+        name: 'ToolNest',
         url: 'https://webtools-eve.pages.dev',
         platform: 'Cloudflare Pages',
         note: 'Second ToolNest deployment.',
@@ -99,17 +91,6 @@ export const serviceCategories: ServiceCategory[] = [
         repoUrl: 'https://github.com/samiulfaysal/netfly',
       },
       {
-        name: 'NetFly (Vercel)',
-        url: 'https://netfly-red.vercel.app',
-        platform: 'Vercel',
-      },
-      {
-        name: 'NetFly 3keb (Vercel)',
-        url: 'https://netfly-3keb.vercel.app',
-        platform: 'Vercel',
-        note: 'Second NetFly Vercel project.',
-      },
-      {
         name: 'NPlay',
         url: 'https://nplay.nlab.click',
         platform: 'Vercel',
@@ -155,7 +136,8 @@ export const serviceCategories: ServiceCategory[] = [
         name: 'n8n',
         url: 'https://n8n.sami.org.es',
         platform: 'Cloudflare Worker',
-        note: 'Automation workflows.',
+        note: 'Broken: 503, backend down. Fix later.',
+        status: 'broken',
         repoUrl: 'https://github.com/samiulfaysal/sami-n8n-setup',
       },
       {
@@ -178,18 +160,22 @@ export const serviceCategories: ServiceCategory[] = [
         name: 'AI (ai.samiulfaysal.com.es)',
         url: 'https://ai.samiulfaysal.com.es',
         platform: 'Cloudflare Worker',
+        note: 'Broken: unreachable. Fix later.',
+        status: 'broken',
       },
       {
         name: 'AI (old worker)',
         url: 'https://ai.samiulfaysal.workers.dev',
         platform: 'Cloudflare Worker',
-        note: 'Old deployment, showing errors.',
-        status: 'check',
+        note: 'Broken: 500 error.',
+        status: 'broken',
       },
       {
         name: 'Pro6Advices',
         url: 'https://pro6advices.pages.dev',
         platform: 'Cloudflare Pages',
+        note: 'Broken: 404.',
+        status: 'broken',
         repoUrl: 'https://github.com/samiulfaysal/pro6advices',
       },
       {
